@@ -4,7 +4,7 @@ use pyo3_stub_gen::derive::{gen_stub_pyclass_complex_enum, gen_stub_pymethods};
 use crate::{dme::SourceLoc, dmlist::DmList, path::TypePath};
 
 use super::{
-    nodes::{NodeKind, PyExpr},
+    nodes::PyExpr,
     operators::{AssignOperator, BinaryOperator, UnaryOperator},
     prefab::Prefab,
 };
@@ -224,36 +224,6 @@ impl Expression {
 #[gen_stub_pymethods]
 #[pymethods]
 impl Expression {
-    #[getter]
-    pub(crate) fn get_kind(&self) -> NodeKind {
-        match self {
-            Expression::Constant { .. } => NodeKind::Constant,
-            Expression::Identifier { .. } => NodeKind::Identifier,
-            Expression::List { .. } => NodeKind::List,
-            Expression::BinaryOp { .. } => NodeKind::BinaryOp,
-            Expression::AssignOp { .. } => NodeKind::AssignOp,
-            Expression::TernaryOp { .. } => NodeKind::TernaryOp,
-            Expression::InterpString { .. } => NodeKind::InterpString,
-            Expression::Locate { .. } => NodeKind::Locate,
-            Expression::Prefab { .. } => NodeKind::Prefab,
-            Expression::Index { .. } => NodeKind::Index,
-            Expression::Field { .. } => NodeKind::Field,
-            Expression::StaticField { .. } => NodeKind::StaticField,
-            Expression::Call { .. } => NodeKind::Call,
-            Expression::SelfCall { .. } => NodeKind::SelfCall,
-            Expression::ParentCall { .. } => NodeKind::ParentCall,
-            Expression::UnaryOp { .. } => NodeKind::UnaryOp,
-            Expression::ProcReference { .. } => NodeKind::ProcReference,
-            Expression::ExternalCall { .. } => NodeKind::ExternalCall,
-            Expression::NewMiniExpr { .. } => NodeKind::NewMiniExpr,
-            Expression::NewImplicit { .. } => NodeKind::NewImplicit,
-            Expression::NewPrefab { .. } => NodeKind::NewPrefab,
-            Expression::DynamicCall { .. } => NodeKind::DynamicCall,
-            Expression::Input { .. } => NodeKind::Input,
-            Expression::Pick { .. } => NodeKind::Pick,
-        }
-    }
-
     fn __str__(&self, py: Python<'_>) -> PyResult<String> {
         match self {
             Expression::Identifier { name, .. } => Ok(name.clone()),
