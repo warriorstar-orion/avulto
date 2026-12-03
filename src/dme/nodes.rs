@@ -1,13 +1,8 @@
-use core::fmt;
-use std::hash::Hash;
-
 use pyo3::{
     Bound, Py, PyAny, PyResult, Python, pyclass, pymethods, pymodule,
     types::{PyAnyMethods, PyList, PyModule, PyModuleMethods},
 };
-use pyo3_stub_gen::derive::{
-    gen_stub_pyclass, gen_stub_pyclass_complex_enum, gen_stub_pyclass_enum, gen_stub_pymethods,
-};
+use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyclass_complex_enum, gen_stub_pymethods};
 
 use crate::{
     dme::{
@@ -39,82 +34,8 @@ pub fn ast(_py: Python, m: &Bound<PyModule>) -> PyResult<()> {
 
     m.add_class::<Expression>()?;
     m.add_class::<Node>()?;
-    m.add_class::<NodeKind>()?;
     m.add_class::<Prefab>()?;
     Ok(())
-}
-
-#[gen_stub_pyclass_enum]
-#[pyclass(
-    from_py_object,
-    module = "avulto.ast",
-    name = "NodeKind",
-    eq,
-    eq_int,
-    rename_all = "SCREAMING_SNAKE_CASE"
-)]
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
-pub enum NodeKind {
-    AssignOp,
-    Attribute,
-    BinaryOp,
-    Break,
-    Call,
-    Constant,
-    Continue,
-    Crash,
-    Del,
-    DoWhile,
-    DynamicCall,
-    Expression,
-    ExternalCall,
-    Field,
-    ForInfinite,
-    ForList,
-    ForLoop,
-    ForRange,
-    ForKeyValue,
-    Goto,
-    Identifier,
-    If,
-    IfArm,
-    IfElse,
-    Index,
-    Input,
-    InterpString,
-    Label,
-    List,
-    Locate,
-    MiniExpr,
-    NewImplicit,
-    NewMiniExpr,
-    NewPrefab,
-    ParentCall,
-    Pick,
-    Prefab,
-    ProcReference,
-    Return,
-    SelfCall,
-    Setting,
-    Spawn,
-    StaticField,
-    Switch,
-    SwitchCase,
-    Term,
-    TernaryOp,
-    Throw,
-    TryCatch,
-    UnaryOp,
-    Unknown,
-    Var,
-    Vars,
-    While,
-}
-
-impl fmt::Display for NodeKind {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{:?}", self)
-    }
 }
 
 #[gen_stub_pyclass_complex_enum]
@@ -254,36 +175,6 @@ pub fn visit_constant(constant: &Constant, walker: &Bound<PyAny>) -> PyResult<()
 #[gen_stub_pymethods]
 #[pymethods]
 impl Node {
-    #[getter]
-    fn get_kind(&self, py: Python<'_>) -> NodeKind {
-        match self {
-            Node::Unknown() => NodeKind::Unknown,
-            Node::Expression { expr, .. } => expr.bind(py).get().get_kind(),
-            Node::Crash { .. } => NodeKind::Crash,
-            Node::Return { .. } => NodeKind::Return,
-            Node::Throw { .. } => NodeKind::Throw,
-            Node::Del { .. } => NodeKind::Del,
-            Node::Break { .. } => NodeKind::Break,
-            Node::While { .. } => NodeKind::While,
-            Node::DoWhile { .. } => NodeKind::DoWhile,
-            Node::If { .. } => NodeKind::If,
-            Node::ForInfinite { .. } => NodeKind::ForInfinite,
-            Node::ForList { .. } => NodeKind::ForList,
-            Node::ForLoop { .. } => NodeKind::ForLoop,
-            Node::ForRange { .. } => NodeKind::ForRange,
-            Node::Var { .. } => NodeKind::Var,
-            Node::Vars { .. } => NodeKind::Vars,
-            Node::Setting { .. } => NodeKind::Setting,
-            Node::Spawn { .. } => NodeKind::Spawn,
-            Node::Continue { .. } => NodeKind::Continue,
-            Node::Goto { .. } => NodeKind::Goto,
-            Node::Label { .. } => NodeKind::Label,
-            Node::TryCatch { .. } => NodeKind::TryCatch,
-            Node::Switch { .. } => NodeKind::Switch,
-            Node::ForKeyValue { .. } => NodeKind::ForKeyValue,
-        }
-    }
-
     fn __str__(&self, py: Python<'_>) -> PyResult<String> {
         self.__repr__(py)
     }
