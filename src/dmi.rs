@@ -61,7 +61,7 @@ impl Dmi {
                 if err.kind() == io::ErrorKind::NotFound {
                     return Err(PyFileNotFoundError::new_err(format!(
                         "Not found: {}",
-                        filename.to_str().unwrap()
+                        filename.display()
                     )));
                 }
                 return Err(PyRuntimeError::new_err(format!("Unknown error: {}", err)));
@@ -77,7 +77,7 @@ impl Dmi {
             },
             |icon| {
                 let list: Vec<IconState> = icon.states.iter().map(IconState::from_dmi).collect();
-                let states = PyList::new(py, list).unwrap().as_unbound().clone_ref(py);
+                let states = PyList::new(py, list)?.unbind();
                 Ok(Dmi {
                     states,
                     filepath: Some(filename),
@@ -99,14 +99,7 @@ impl Dmi {
     pub fn state_names(&self, py: Python<'_>) -> PyResult<Vec<String>> {
         let mut out = vec![];
         for boundstate in self.states.bind(py).iter() {
-            out.push(
-                boundstate
-                    .cast_exact::<IconState>()
-                    .unwrap()
-                    .borrow()
-                    .name
-                    .clone(),
-            );
+            out.push(boundstate.cast_exact::<IconState>()?.borrow().name.clone());
         }
         Ok(out)
     }
@@ -116,9 +109,9 @@ impl Dmi {
     #[gen_stub(override_return_type(type_repr = "IconState"))]
     pub fn state(&self, value: String, py: Python<'_>) -> PyResult<Py<PyAny>> {
         for state in self.states.bind(py).iter() {
-            let cast_state = state.cast_exact::<IconState>().unwrap().borrow();
+            let cast_state = state.cast_exact::<IconState>()?.borrow();
             if cast_state.name == value {
-                return Ok(cast_state.into_py_any(py).unwrap());
+                return cast_state.into_py_any(py);
             }
         }
         Err(PyRuntimeError::new_err(format!(
@@ -161,8 +154,8 @@ impl Dmi {
                 .states
                 .bind(py)
                 .into_iter()
-                .map(|i| i.cast_into::<IconState>().unwrap().borrow().to_dmi())
-                .collect(),
+                .map(|i| Ok(i.cast_into::<IconState>()?.borrow().to_dmi()))
+                .collect::<PyResult<Vec<_>>>()?,
         };
         let mut f = File::create(path)?;
         match icon.save(&mut f) {

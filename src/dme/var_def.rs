@@ -37,7 +37,7 @@ impl VarDef {
             Some(p) => Ok(format!(
                 "<Var {}/{}/{}>",
                 self.type_path,
-                p.rel.strip_prefix('/').unwrap(),
+                p.rel.strip_prefix('/').unwrap_or(&p.rel),
                 self.name
             )),
         }

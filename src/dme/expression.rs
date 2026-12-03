@@ -19,7 +19,6 @@ pub enum Constant {
     String(String),
     Resource(String),
     TypePath(TypePath),
-    ProcMacro(),
 }
 
 #[gen_stub_pymethods]
@@ -34,7 +33,6 @@ impl Constant {
             Constant::String(s) => s.into_pyobject(py)?.into_any().unbind(),
             Constant::Resource(s) => s.into_pyobject(py)?.into_any().unbind(),
             Constant::TypePath(p) => p.clone().into_pyobject(py)?.into_any().unbind(),
-            Constant::ProcMacro() => Constant::ProcMacro().into_pyobject(py)?.into_any().unbind(),
         })
     }
 }
@@ -160,6 +158,28 @@ pub enum Expression {
         args: Vec<(Option<PyExpr>, PyExpr)>,
         source_loc: SourceLoc,
     },
+    ProcMacro {
+        source_loc: SourceLoc,
+    },
+    TypeMacro {
+        source_loc: SourceLoc,
+    },
+    ImpliedTypeMacro {
+        source_loc: SourceLoc,
+    },
+    As {
+        input_type: u32,
+        source_loc: SourceLoc,
+    },
+    GlobalIdent {
+        name: String,
+        source_loc: SourceLoc,
+    },
+    GlobalCall {
+        name: PyExpr,
+        args: Vec<PyExpr>,
+        source_loc: SourceLoc,
+    },
 }
 
 impl Expression {
@@ -217,6 +237,12 @@ impl Expression {
             Expression::DynamicCall { source_loc, .. } => source_loc,
             Expression::Input { source_loc, .. } => source_loc,
             Expression::Pick { source_loc, .. } => source_loc,
+            Expression::ProcMacro { source_loc } => source_loc,
+            Expression::TypeMacro { source_loc } => source_loc,
+            Expression::ImpliedTypeMacro { source_loc } => source_loc,
+            Expression::As { source_loc, .. } => source_loc,
+            Expression::GlobalCall { source_loc, .. } => source_loc,
+            Expression::GlobalIdent { source_loc, .. } => source_loc,
         }
     }
 }
@@ -280,6 +306,12 @@ impl Expression {
             } => Ok(format!("<DynamicCall ({:?})({:?})>", lib_name, proc_name)),
             Expression::Input { input_type, .. } => Ok(format!("<Input {:?} ...>", input_type)),
             Expression::Pick { .. } => Ok("<Pick ...>".to_string()),
+            Expression::ProcMacro { .. } => Ok("<__PROC__>".to_string()),
+            Expression::TypeMacro { .. } => Ok("<__TYPE__>".to_string()),
+            Expression::ImpliedTypeMacro { .. } => Ok("<__IMPLIED_TYPE__>".to_string()),
+            Expression::As { input_type, .. } => Ok(format!("<As {:?}>", input_type)),
+            Expression::GlobalCall { .. } => Ok("<GlobalCall>".to_string()),
+            Expression::GlobalIdent { .. } => Ok("<GlobalIdent>".to_string()),
         }
     }
 }

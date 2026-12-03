@@ -29,32 +29,28 @@ impl Tile {
             Address::Coords(c) => dmm.map[c],
         };
 
-        if let Ok(val) = entry.extract::<path::TypePath>() {
-            let prefab = Prefab {
-                path: val.rel.clone(),
-                vars: Default::default(),
-            };
-
-            dmm.map
-                .dictionary
-                .get_mut(&key)
-                .unwrap()
-                .insert(index as usize, prefab);
-            return Ok(());
+        let path = if let Ok(val) = entry.extract::<path::TypePath>() {
+            val.rel
         } else if let Ok(pystr) = entry.cast::<PyString>() {
-            let prefab = Prefab {
-                path: pystr.to_string(),
-                vars: Default::default(),
-            };
-            dmm.map
-                .dictionary
-                .get_mut(&key)
-                .unwrap()
-                .insert(index as usize, prefab);
-            return Ok(());
-        }
+            pystr.to_string()
+        } else {
+            return Err(PyRuntimeError::new_err("invalid path"));
+        };
 
-        Err(PyRuntimeError::new_err("invalid insertion type"))
+        let prefabs = dmm
+            .map
+            .dictionary
+            .get_mut(&key)
+            .ok_or_else(|| PyRuntimeError::new_err("invalid key"))?;
+
+        prefabs.insert(
+            index as usize,
+            Prefab {
+                path,
+                vars: Default::default(),
+            },
+        );
+        Ok(())
     }
 
     /// Returns the path of the tile's area. Returns only the first area if
@@ -105,7 +101,7 @@ impl Tile {
                 for (name, constant) in prefab.vars.iter() {
                     let var = PyDict::new(py);
                     var.set_item("name", name)?;
-                    var.set_item("value", constant_to_python_value(constant))?;
+                    var.set_item("value", constant_to_python_value(constant)?)?;
                     vars.push(var);
                 }
                 d.set_item("vars", vars)?;
@@ -114,34 +110,41 @@ impl Tile {
             out.push(d);
         }
 
-        Ok(PyList::new(py, out).unwrap().into_any().unbind())
+        Ok(PyList::new(py, out)?.into_any().unbind())
     }
 
     /// Deletes the prefab at *index*.
-    pub fn del_prefab(&self, index: i32, py: Python<'_>) {
+    pub fn del_prefab(&self, index: i32, py: Python<'_>) -> PyResult<()> {
         let mut dmm = self.dmm.borrow_mut(py);
         let key = match self.addr {
             Address::Key(k) => k,
             Address::Coords(c) => dmm.map[c],
         };
 
-        dmm.map
+        let prefabs = dmm
+            .map
             .dictionary
             .get_mut(&key)
-            .unwrap()
-            .remove(index as usize);
+            .ok_or_else(|| PyRuntimeError::new_err("invalid key"))?;
+        prefabs.remove(index as usize);
+        Ok(())
     }
 
-    pub fn del_prefab_var(&self, index: i32, name: String, py: Python<'_>) {
+    pub fn del_prefab_var(&self, index: i32, name: String, py: Python<'_>) -> PyResult<()> {
         let mut dmm = self.dmm.borrow_mut(py);
         let key = match self.addr {
             Address::Key(k) => k,
             Address::Coords(c) => dmm.map[c],
         };
 
-        dmm.map.dictionary.get_mut(&key).unwrap()[index as usize]
-            .vars
-            .shift_remove(&name);
+        let prefabs = dmm
+            .map
+            .dictionary
+            .get_mut(&key)
+            .ok_or_else(|| PyRuntimeError::new_err("invalid key"))?;
+
+        prefabs[index as usize].vars.shift_remove(&name);
+        Ok(())
     }
 
     /// Return the indexes of the prefabs prefixed with the given path *prefix*.
@@ -233,11 +236,12 @@ impl Tile {
             return Err(PyIndexError::new_err("list index out of range"));
         }
         let prefab = &prefabs[index as usize];
-        if !prefab.vars.contains_key(&name) {
-            return Err(PyKeyError::new_err(format!("no varedit {}", name)));
-        }
+        let val = prefab
+            .vars
+            .get(&name)
+            .ok_or_else(|| PyKeyError::new_err(format!("no varedit {}", name)))?;
 
-        Ok(constant_to_python_value(prefab.vars.get(&name).unwrap()))
+        constant_to_python_value(val)
     }
 
     /// Returns the value of the property *name* on the prefab at *index*. If
@@ -261,12 +265,12 @@ impl Tile {
         }
 
         let vars = &prefabs[index as usize].vars;
-        if vars.contains_key(&name) {
-            return Ok(constant_to_python_value(vars.get(&name).unwrap()));
+        if let Some(val) = vars.get(&name) {
+            return constant_to_python_value(val);
         }
 
         if let Some(t) = default {
-            return Ok(t.into_py_any(py).unwrap());
+            return t.into_py_any(py);
         }
 
         Ok(py.None())
@@ -299,21 +303,26 @@ impl Tile {
         name: String,
         val: &Bound<PyAny>,
         py: Python<'_>,
-    ) {
+    ) -> PyResult<()> {
         let mut dmm = self.dmm.borrow_mut(py);
         let key = match self.addr {
             Address::Key(k) => k,
             Address::Coords(c) => dmm.map[c],
         };
 
-        dmm.map
+        let prefab = dmm
+            .map
             .dictionary
             .get_mut(&key)
-            .unwrap()
+            .ok_or_else(|| PyRuntimeError::new_err("invalid key"))?
             .get_mut(atom_index as usize)
-            .unwrap()
-            .vars
-            .insert(name, python_value_to_constant(val).unwrap());
+            .ok_or_else(|| PyRuntimeError::new_err("invalid index"))?;
+
+        let constant = python_value_to_constant(val)
+            .ok_or_else(|| PyRuntimeError::new_err("unsupported value type"))?;
+
+        prefab.vars.insert(name, constant);
+        Ok(())
     }
 
     /// Set the path of the prefab at *index* to *path*.
@@ -324,15 +333,21 @@ impl Tile {
             Address::Coords(c) => dmm.map[c],
         };
 
-        if let Ok(val) = path.extract::<path::TypePath>() {
-            dmm.map.dictionary.get_mut(&key).unwrap()[index as usize].path = val.rel;
-            return Ok(());
+        let path = if let Ok(val) = path.extract::<path::TypePath>() {
+            val.rel
         } else if let Ok(pystr) = path.cast::<PyString>() {
-            dmm.map.dictionary.get_mut(&key).unwrap()[index as usize].path = pystr.to_string();
-            return Ok(());
-        }
+            pystr.to_string()
+        } else {
+            return Err(PyRuntimeError::new_err("invalid path"));
+        };
 
-        Err(PyErr::new::<PyValueError, &str>("not a valid path"))
+        let prefabs = dmm
+            .map
+            .dictionary
+            .get_mut(&key)
+            .ok_or_else(|| PyRuntimeError::new_err("invalid key"))?;
+        prefabs[index as usize].path = path;
+        Ok(())
     }
 
     /// Returns the path of the tile's turf. Returns only the first area if

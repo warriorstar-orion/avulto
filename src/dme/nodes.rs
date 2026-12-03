@@ -1,6 +1,6 @@
 use pyo3::{
     Bound, Py, PyAny, PyResult, Python, pyclass, pymethods, pymodule,
-    types::{PyAnyMethods, PyList, PyModule, PyModuleMethods},
+    types::{PyList, PyListMethods, PyModule, PyModuleMethods},
 };
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyclass_complex_enum, gen_stub_pymethods};
 
@@ -181,7 +181,7 @@ impl Node {
 
     fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
         match self {
-            Node::Unknown() => todo!(),
+            Node::Unknown() => Ok("<Unknown>".to_string()),
             Node::Expression { expr, .. } => Ok(format!("{}", expr)),
             Node::Crash { expr, .. } => Ok(format!("<Crash {:?}>", expr)),
             Node::Return { retval, .. } => Ok(format!(
@@ -242,19 +242,13 @@ impl SwitchCase {
         py: Python<'_>,
     ) -> PyResult<()> {
         for f in self.exact.bind(py).into_iter() {
-            Expression::walk(&f.cast_into::<Expression>().unwrap(), walker, py)?;
+            Expression::walk(&f.cast_into::<Expression>()?, walker, py)?;
         }
         for f in self.range.bind(py).into_iter() {
             if let Ok(list) = f.cast::<PyList>() {
-                list.try_iter()?.for_each(|x| {
-                    if let Ok(range) = x {
-                        let _ = Expression::walk(
-                            &range.into_any().cast_into::<Expression>().unwrap(),
-                            walker,
-                            py,
-                        );
-                    }
-                });
+                for range in list.iter() {
+                    Expression::walk(&range.into_any().cast_into::<Expression>()?, walker, py)?;
+                }
             }
         }
 

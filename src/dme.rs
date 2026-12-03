@@ -193,10 +193,11 @@ impl FileData {
             file_ids: HashMap::default(),
         };
         file_list.for_each(|path| {
-            result.file_ids.insert(
-                file_list.get_id(path).unwrap(),
-                std::path::Path::new(path).to_path_buf(),
-            );
+            if let Some(id) = file_list.get_id(path) {
+                result
+                    .file_ids
+                    .insert(id, std::path::Path::new(path).to_path_buf());
+            }
         });
 
         result
@@ -290,7 +291,8 @@ impl Dme {
                 .value
                 .constant
                 .as_ref()
-                .map(helpers::constant_to_python_value);
+                .map(helpers::constant_to_python_value)
+                .transpose()?;
             let mut source_loc: SourceLoc = SourceLoc::builtin();
             if !var.value.location.is_builtins() {
                 source_loc = self.file_data.fill_source_loc(&var.value.location);
@@ -379,14 +381,7 @@ impl Dme {
             type_ref = ty.parent_type_without_root();
         }
 
-        Ok(PyList::new(
-            py,
-            out.into_iter()
-                .map(|item| item.into_pyobject(py).unwrap().into_any().unbind())
-                .collect::<Vec<Py<PyAny>>>(),
-        )?
-        .into_any()
-        .unbind())
+        Ok(PyList::new(py, out)?.into_any().unbind())
     }
 }
 

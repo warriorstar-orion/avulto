@@ -71,9 +71,9 @@ impl IconState {
             images: self.images.to_vec(),
             delay: Some(self.delay.clone()),
             frames: self.frames,
-            loop_flag: match self.loop_flag {
-                0 => Looping::Indefinitely,
-                _ => Looping::NTimes(NonZero::new(self.loop_flag).unwrap()),
+            loop_flag: match NonZero::new(self.loop_flag) {
+                None => Looping::Indefinitely,
+                Some(n) => Looping::NTimes(n),
             },
             hotspot: None,
             rewind: self.rewind,
@@ -95,6 +95,7 @@ impl IconState {
     /// images in the state.
     #[staticmethod]
     #[pyo3(signature=(data, width=32, height=32, name="", delays=None, loops=0, rewind=false, movement=false))]
+    #[allow(clippy::too_many_arguments)]
     pub fn from_data(
         data: HashMap<Dir, Vec<Py<PyBytes>>>,
         width: u32,
@@ -181,8 +182,7 @@ impl IconState {
                 Dirs::NORTHWEST => Dir::Northwest,
                 _ => return Err(PyRuntimeError::new_err(format!("invalid direction {dir}"))),
             };
-            if data.contains_key(&d) {
-                let dir_data = data.get(&d).unwrap();
+            if let Some(dir_data) = data.get(&d) {
                 for image_data in dir_data {
                     let image_bytes = image_data.bind(py);
                     if let Some(image) =
@@ -217,7 +217,12 @@ impl IconState {
                 Dir::Northeast,
                 Dir::Northwest,
             ],
-            _ => panic!("invalid number of dirs {}", self.dir_count),
+            _ => {
+                return Err(PyRuntimeError::new_err(format!(
+                    "invalid number of dirs {}",
+                    self.dir_count
+                )));
+            }
         })
     }
 
@@ -233,7 +238,10 @@ impl IconState {
             Some(idx) => (idx + 1) * frame as usize - 1,
             None => return Err(PyRuntimeError::new_err("invalid dir")),
         };
-        let frame_data = self.images.get(image_idx).unwrap();
+        let frame_data = self
+            .images
+            .get(image_idx)
+            .ok_or_else(|| PyRuntimeError::new_err(format!("invalid frame index {frame}")))?;
         let rgba8_data = frame_data.to_rgba8();
         let rgba8_vec: Vec<u8> = rgba8_data.into_raw();
         Ok(PyBytes::new(py, &rgba8_vec).into())
@@ -264,7 +272,7 @@ fn get_dir_arg(dir: &Bound<PyAny>) -> Result<dmi::dirs::Dirs, PyErr> {
             Dir::Southwest => dmi::dirs::Dirs::SOUTHWEST,
         })
     } else if let Ok(dirint) = dir.cast::<PyInt>() {
-        match dirint.extract::<u8>().unwrap() {
+        match dirint.extract::<u8>()? {
             1 => Ok(dmi::dirs::Dirs::NORTH),
             2 => Ok(dmi::dirs::Dirs::SOUTH),
             4 => Ok(dmi::dirs::Dirs::EAST),

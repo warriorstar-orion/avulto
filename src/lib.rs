@@ -1,4 +1,4 @@
-#![warn(clippy::unwrap_used, clippy::expect_used, clippy::todo, clippy::panic)]
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::todo, clippy::panic)]
 
 use dme::{EmptyProcError, MissingProcError, MissingTypeError};
 use dmi::IconError;

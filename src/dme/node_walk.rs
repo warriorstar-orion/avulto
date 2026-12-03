@@ -1,7 +1,7 @@
 use pyo3::{
     Bound, IntoPyObject, PyAny, PyResult, Python,
     call::PyCallArgs,
-    exceptions::PyAttributeError,
+    exceptions::{PyAttributeError, PyRuntimeError},
     types::{PyAnyMethods, PyString},
 };
 
@@ -33,7 +33,7 @@ impl Node {
     ) -> PyResult<()> {
         let node = self_.get();
         match node {
-            Node::Unknown() => todo!(),
+            Node::Unknown() => return Err(PyRuntimeError::new_err("cannot walk unknown node")),
             Node::Expression { expr, .. } => {
                 Expression::walk(expr.bind(py), walker, py)?;
             }
