@@ -303,13 +303,7 @@ impl TypePath {
         // TODO: Still not sure how to handle "/obj/foo" in {p("/obj/foo")} and
         // p("/obj/foo") in {"/obj/foo"} if there's a mismatch between if the
         // string is absolute or relative
-        self.abs
-            .clone()
-            .into_pyobject(py)?
-            .into_any()
-            .call_method0("__hash__")
-            .unwrap()
-            .extract::<isize>()
+        self.abs.clone().into_pyobject(py)?.hash()
     }
 
     fn __str__(&self) -> PyResult<String> {

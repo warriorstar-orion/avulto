@@ -31,21 +31,21 @@ pub struct Coord3 {
 #[gen_stub_pymethods]
 #[pymethods]
 impl Coord3 {
-    fn __eq__(&self, other: &Bound<PyAny>) -> bool {
+    fn __eq__(&self, other: &Bound<PyAny>) -> PyResult<bool> {
         if let Ok(tuple) = other.cast::<PyTuple>() {
-            if tuple.len().unwrap() != 3 {
-                return false;
+            if tuple.len()? != 3 {
+                return Ok(false);
             } else if let Ok((x, y, z)) = tuple.extract::<(i32, i32, i32)>() {
-                return self.x == x && self.y == y && self.z == z;
+                return Ok(self.x == x && self.y == y && self.z == z);
             }
         } else if let Ok(list) = other.cast::<PyList>() {
-            if list.len().unwrap() != 3 {
-                return false;
+            if list.len()? != 3 {
+                return Ok(false);
             } else if let Ok((x, y, z)) = list.extract::<(i32, i32, i32)>() {
-                return self.x == x && self.y == y && self.z == z;
+                return Ok(self.x == x && self.y == y && self.z == z);
             }
         }
-        false
+        Ok(false)
     }
 }
 
@@ -191,7 +191,9 @@ impl Dmm {
             )));
         }
 
-        let map = dmm_tools::dmm::Map::from_file(&filename).unwrap();
+        let map = dmm_tools::dmm::Map::from_file(&filename).map_err(|e| {
+            PyRuntimeError::new_err(format!("failed to open file {:?}: {}", filename, e))
+        })?;
         let dim = map.dim_xyz();
         Ok(Dmm {
             map,

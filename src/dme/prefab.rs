@@ -52,15 +52,9 @@ impl Prefab {
             }
             let mut out = String::new();
 
-            for k in vardict.items() {
-                if let Ok(kl) = k.cast::<PyList>() {
-                    out.push_str(
-                        format!("{} = {}", kl.get_item(0).unwrap(), kl.get_item(1).unwrap())
-                            .as_str(),
-                    );
-                }
+            for (k, v) in vardict.iter() {
+                out.push_str(&format!("{} = {}", k, v));
             }
-
             return out.to_string();
         }
 
@@ -87,20 +81,20 @@ impl Prefab {
         Ok(self.path.rel.to_string())
     }
 
-    pub fn __eq__(&self, other: &Self, py: Python<'_>) -> bool {
+    pub fn __eq__(&self, other: &Self, py: Python<'_>) -> PyResult<bool> {
         if !self.path.abs.eq(&other.path.abs) {
-            return false;
+            return Ok(false);
         }
 
         if let Ok(vardict) = self.vars.cast_bound::<PyDict>(py) {
             if let Ok(othervardict) = other.vars.cast_bound::<PyDict>(py) {
-                if !vardict.eq(othervardict).unwrap() {
-                    return false;
+                if !vardict.eq(othervardict)? {
+                    return Ok(false);
                 }
             }
         }
 
-        true
+        Ok(true)
     }
 
     pub fn __hash__(&self, py: Python<'_>) -> PyResult<u64> {

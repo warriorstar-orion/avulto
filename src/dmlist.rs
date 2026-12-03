@@ -97,91 +97,91 @@ impl DmList {
 
     fn __getitem__(&self, item: &Bound<PyAny>, py: Python<'_>) -> PyResult<Py<PyAny>> {
         if let Ok(i) = item.cast::<PyInt>() {
-            let idx = i.extract::<usize>().unwrap();
+            let idx = i.extract::<usize>()?;
             if self.keys.len() <= idx {
                 return Err(pyo3::exceptions::PyIndexError::new_err(
                     "list index out of range",
                 ));
             }
-            let key = self.keys.get(idx).unwrap();
+            let key = self
+                .keys
+                .get(idx)
+                .ok_or_else(|| PyRuntimeError::new_err("invalid key"))?;
             return Ok(key.clone_ref(py));
         }
 
         if let Ok(pystr) = item.cast::<PyString>() {
-            for (idx, key) in self.keys.iter().enumerate() {
+            for (key, val) in self.keys.iter().zip(self.vals.iter()) {
                 if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
                     if let Expression::Constant {
                         constant: crate::dme::expression::Constant::String(s),
                         ..
                     } = key_expr.get()
                     {
-                        if pystr.to_str().unwrap().eq(s) {
-                            return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                        if pystr.to_str()?.eq(s) {
+                            return Ok(val.clone_ref(py));
                         }
                     };
                 } else if key.bind(py).is_instance_of::<PyString>() {
                     let key_str = key.cast_bound::<PyString>(py)?;
-                    if pystr.to_str().unwrap().eq(key_str) {
-                        return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                    if pystr.to_str()?.eq(key_str) {
+                        return Ok(val.clone_ref(py));
                     }
                 }
             }
         } else if let Ok(pypth) = item.extract::<path::TypePath>() {
-            for (idx, key) in self.keys.iter().enumerate() {
+            for (key, val) in self.keys.iter().zip(self.vals.iter()) {
                 if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
                     if let Expression::Prefab { prefab, .. } = key_expr.get() {
                         if pypth.eq(&prefab.borrow(py).path) {
-                            return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                            return Ok(val.clone_ref(py));
                         }
                     }
                 } else if let Ok(keypth) = key.extract::<path::TypePath>(py) {
                     if pypth.eq(&keypth) {
-                        return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                        return Ok(val.clone_ref(py));
                     }
                 } else if let Ok(key_prefab) = key.cast_bound::<Prefab>(py) {
                     if pypth.eq(&key_prefab.borrow().path) {
-                        return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                        return Ok(val.clone_ref(py));
                     }
                 }
             }
         } else if let Ok(item_prefab) = item.cast::<Prefab>() {
-            for (idx, key) in self.keys.iter().enumerate() {
+            for (key, val) in self.keys.iter().zip(self.vals.iter()) {
                 if let Ok(key_prefab) = key.cast_bound::<Prefab>(py) {
                     if item_prefab
                         .borrow()
-                        .__eq__(&key_prefab.try_borrow().unwrap(), py)
+                        .__eq__(&*key_prefab.try_borrow()?, py)?
                     {
-                        return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                        return Ok(val.clone_ref(py));
                     }
                 } else if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
                     if let Expression::Prefab { prefab, .. } = key_expr.get() {
-                        if item_prefab
-                            .borrow()
-                            .__eq__(&prefab.try_borrow(py).unwrap(), py)
-                        {
-                            return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                        if item_prefab.borrow().__eq__(&*prefab.try_borrow(py)?, py)? {
+                            return Ok(val.clone_ref(py));
                         }
                     }
                 }
             }
         } else if let Ok(item_dmlist) = item.cast::<DmList>() {
-            for (idx, key) in self.keys.iter().enumerate() {
+            for (key, val) in self.keys.iter().zip(self.vals.iter()) {
                 if let Ok(key_list) = key.cast_bound::<DmList>(py) {
-                    if key_list.eq(item_dmlist).unwrap() {
-                        return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                    if key_list.eq(item_dmlist)? {
+                        return Ok(val.clone_ref(py));
                     }
                 } else if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
                     if let Expression::List { list, .. } = key_expr.get() {
-                        if item_dmlist.eq(list.clone_ref(py)).unwrap() {
-                            return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+                        if item_dmlist.eq(list.clone_ref(py))? {
+                            return Ok(val.clone_ref(py));
                         }
                     }
                 }
             }
         } else {
-            for (idx, key) in self.keys.iter().enumerate() {
-                if item.eq(key).unwrap() {
-                    return Ok(self.vals.get(idx).unwrap().clone_ref(py));
+            for (key, val) in self.keys.iter().zip(self.vals.iter()) {
+                if item.eq(key)? {
+                    return Ok(val.clone_ref(py));
                 }
             }
         }
@@ -192,28 +192,24 @@ impl DmList {
     fn __str__(&self, py: Python<'_>) -> PyResult<String> {
         let mut out = String::new();
         out.push_str("Dmlist[");
-        for i in 0..self.keys.len() {
+        for (key, val) in self.keys.iter().zip(self.vals.iter()) {
             out.push('\n');
-            let k = self.keys.get(i).unwrap();
             out.push('\t');
-            if k.extract::<Py<DmList>>(py).is_ok() {
+            if key.extract::<Py<DmList>>(py).is_ok() {
                 out.push_str("/list");
             } else {
                 out.push_str(
-                    k.call_method0(py, "__str__")
-                        .unwrap()
-                        .extract::<String>(py)
-                        .unwrap()
+                    key.call_method0(py, "__str__")?
+                        .extract::<String>(py)?
                         .as_str(),
                 );
             }
 
             out.push_str(" = ");
-            let v = self.vals.get(i).unwrap();
-            if v.extract::<Py<DmList>>(py).is_ok() {
+            if val.extract::<Py<DmList>>(py).is_ok() {
                 out.push_str("/list");
             } else {
-                let str_call = v.call_method0(py, "__str__").unwrap();
+                let str_call = val.call_method0(py, "__str__")?;
                 out.push_str(str_call.to_string().as_str());
             }
 

@@ -405,6 +405,63 @@ impl Expression {
 
                 Ok(())
             }
+            Expression::ProcMacro { source_loc } => {
+                try_visit(
+                    walker,
+                    pyo3::intern!(py, "visit_ProcMacro"),
+                    (self_, source_loc.clone()),
+                )?;
+                Ok(())
+            }
+            Expression::TypeMacro { source_loc } => {
+                try_visit(
+                    walker,
+                    pyo3::intern!(py, "visit_TypeMacro"),
+                    (self_, source_loc.clone()),
+                )?;
+                Ok(())
+            }
+            Expression::ImpliedTypeMacro { source_loc } => {
+                try_visit(
+                    walker,
+                    pyo3::intern!(py, "visit_ImpliedTypeMacro"),
+                    (self_, source_loc.clone()),
+                )?;
+                Ok(())
+            }
+            Expression::As { source_loc, .. } => {
+                try_visit(
+                    walker,
+                    pyo3::intern!(py, "visit_As"),
+                    (self_, source_loc.clone()),
+                )?;
+                Ok(())
+            }
+            Expression::GlobalCall {
+                name,
+                args,
+                source_loc,
+            } => {
+                if !try_visit(
+                    walker,
+                    pyo3::intern!(py, "visit_GlobalCall"),
+                    (self_, source_loc.clone()),
+                )? {
+                    Expression::walk(name.bind(py), walker, py)?; // if name is PyExpr
+                    for arg in args.iter() {
+                        Expression::walk(arg.bind(py), walker, py)?;
+                    }
+                }
+                Ok(())
+            }
+            Expression::GlobalIdent { source_loc, .. } => {
+                try_visit(
+                    walker,
+                    pyo3::intern!(py, "visit_GlobalIdent"),
+                    (self_, source_loc.clone()),
+                )?;
+                Ok(())
+            }
         }
     }
 }

@@ -44,36 +44,15 @@ impl Dir {
     }
 }
 
-impl From<i32> for Dir {
-    fn from(i: i32) -> Self {
-        // TODO(wso): There has to be a less dumb way
-        match i {
-            1 => Dir::North,
-            2 => Dir::South,
-            4 => Dir::East,
-            8 => Dir::West,
-            5 => Dir::Northeast,
-            9 => Dir::Northwest,
-            6 => Dir::Southeast,
-            10 => Dir::Southwest,
-            _ => panic!("bad dir {}", i),
-        }
-    }
-}
-
 pub fn python_value_to_constant(val: &Bound<PyAny>) -> Option<Constant> {
     Python::attach(|py| {
         if val.is_instance_of::<PyBool>() {
-            let val = val.extract::<bool>().unwrap();
+            let val = val.extract::<bool>().ok()?;
             Some(Constant::Float(if val { 1.0 } else { 0.0 }))
         } else if let Ok(int) = val.cast::<PyInt>() {
-            Some(Constant::Float(
-                int.extract::<f32>().expect("could not cast float"),
-            ))
+            Some(Constant::Float(int.extract::<f32>().ok()?))
         } else if let Ok(float) = val.cast::<PyFloat>() {
-            Some(Constant::Float(
-                float.extract::<f32>().expect("could not cast float"),
-            ))
+            Some(Constant::Float(float.extract::<f32>().ok()?))
         } else if let Ok(pystr) = val.cast::<PyString>() {
             Some(Constant::String(pystr.to_string().into()))
         } else if let Ok(pydmlist) = val.cast::<DmList>() {
@@ -81,7 +60,7 @@ pub fn python_value_to_constant(val: &Bound<PyAny>) -> Option<Constant> {
             let borrowed = pydmlist.borrow();
             for (idx, key) in borrowed.keys.iter().enumerate() {
                 r.push((
-                    python_value_to_constant(key.bind(py)).unwrap(),
+                    python_value_to_constant(key.bind(py))?,
                     python_value_to_constant(borrowed.vals[idx].bind(py)),
                 ));
             }
@@ -100,75 +79,74 @@ pub fn python_value_to_constant(val: &Bound<PyAny>) -> Option<Constant> {
     })
 }
 
-fn arguments_to_dmlist(args: &dreammaker::constants::Arguments, py: Python<'_>) -> Py<DmList> {
+fn arguments_to_dmlist(
+    args: &dreammaker::constants::Arguments,
+    py: Python<'_>,
+) -> PyResult<Py<DmList>> {
     let mut keys: Vec<Py<PyAny>> = vec![];
     let mut vals: Vec<Py<PyAny>> = vec![];
 
     for arg in args.iter() {
-        keys.push(constant_to_python_value(&arg.0));
+        keys.push(constant_to_python_value(&arg.0)?);
         vals.push(constant_to_python_value(
             &arg.1
                 .clone()
                 .unwrap_or(dreammaker::constants::Constant::Null(Option::None)),
-        ));
+        )?);
     }
 
-    Py::new(py, DmList { keys, vals }).expect("constant args to dmlist")
+    Py::new(py, DmList { keys, vals })
 }
 
-pub fn constant_to_python_value(c: &dreammaker::constants::Constant) -> Py<PyAny> {
+pub fn constant_to_python_value(c: &dreammaker::constants::Constant) -> PyResult<Py<PyAny>> {
     Python::attach(|py| match c {
-        Constant::Null(_) => py.None(),
+        Constant::Null(_) => Ok(py.None()),
         Constant::New { type_, args } => {
             let path = type_
                 .as_ref()
                 .map(|pop| TypePath::from_tree_path(&pop.path));
-            let args = args.as_ref().map(|a| arguments_to_dmlist(a, py));
-            NewCall { path, args }
-                .into_pyobject(py)
-                .expect("new call to pyobject")
+            let args = args
+                .as_ref()
+                .map(|a| arguments_to_dmlist(a, py))
+                .transpose()?;
+            Ok(NewCall { path, args }
+                .into_pyobject(py)?
                 .into_any()
-                .unbind()
+                .unbind())
         }
-        Constant::List(l) => arguments_to_dmlist(l, py).into_any(),
+        Constant::List(l) => Ok(arguments_to_dmlist(l, py)?.into_any()),
         // TODO: How the fuck do I represent these in plain old Python
-        Constant::Call(_, _) => py.None(),
+        Constant::Call(_, _) => Ok(py.None()),
         Constant::Prefab(p) => {
             if p.vars.is_empty() {
-                TypePath::from_tree_path(&p.path)
-                    .into_pyobject(py)
-                    .expect("constant to prefab")
+                Ok(TypePath::from_tree_path(&p.path)
+                    .into_pyobject(py)?
                     .into_any()
-                    .unbind()
+                    .unbind())
             } else {
                 let mut out: Vec<Bound<PyDict>> = Vec::new();
 
                 for (k, v) in p.vars.iter() {
                     let var = PyDict::new(py);
-                    var.set_item(k.as_str(), constant_to_python_value(v))
-                        .expect("setting prefab var item");
+                    var.set_item(k.as_str(), constant_to_python_value(v)?)?;
                     out.push(var);
                 }
-                Prefab {
+                Ok(Prefab {
                     path: TypePath::from_tree_path(&p.path),
-                    vars: PyList::new(py, out)
-                        .expect("building prefab vars list")
-                        .into_any()
-                        .unbind(),
+                    vars: PyList::new(py, out)?.into_any().unbind(),
                 }
-                .into_pyobject(py)
-                .expect("prefab to pyobject")
+                .into_pyobject(py)?
                 .into_any()
-                .unbind()
+                .unbind())
             }
         }
-        Constant::String(s) => s.into_py_any(py).unwrap(),
-        Constant::Resource(s) => s.into_py_any(py).unwrap(),
+        Constant::String(s) => s.into_py_any(py),
+        Constant::Resource(s) => s.into_py_any(py),
         Constant::Float(f) => {
             if f.fract() == 0.0 {
-                (*f as i32).into_py_any(py).unwrap()
+                (*f as i32).into_py_any(py)
             } else {
-                f.into_py_any(py).unwrap()
+                f.into_py_any(py)
             }
         }
     })

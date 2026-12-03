@@ -1,3 +1,5 @@
+#![allow(deprecated)] // for python API-deprecated methods that are called in macro expansion
+
 extern crate dreammaker;
 
 use std::collections::HashSet;
@@ -549,14 +551,7 @@ impl TypeDef {
                 }
             }
         }
-        Ok(PyList::new(
-            py,
-            out.into_iter()
-                .map(|f| f.into_pyobject(py).unwrap().into_any().unbind())
-                .collect::<Vec<Py<PyAny>>>(),
-        )?
-        .into_any()
-        .unbind())
+        Ok(PyList::new(py, out)?.into_any().unbind())
     }
 
     /// A class to access variables on this typepath.

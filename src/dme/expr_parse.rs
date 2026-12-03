@@ -66,13 +66,19 @@ impl Expression {
                         constant: Constant::Resource(s.clone()),
                         source_loc: file_data.fill_source_loc(&term.location),
                     },
-                    dreammaker::ast::Term::As(_) => todo!(),
-                    dreammaker::ast::Term::__PROC__ => Self::Constant {
-                        constant: Constant::ProcMacro(),
+                    dreammaker::ast::Term::As(input_type) => Self::As {
+                        input_type: input_type.bits(),
                         source_loc: file_data.fill_source_loc(&term.location),
                     },
-                    dreammaker::ast::Term::__TYPE__ => todo!(),
-                    dreammaker::ast::Term::__IMPLIED_TYPE__ => todo!(),
+                    dreammaker::ast::Term::__PROC__ => Self::ProcMacro {
+                        source_loc: file_data.fill_source_loc(&term.location),
+                    },
+                    dreammaker::ast::Term::__TYPE__ => Self::TypeMacro {
+                        source_loc: file_data.fill_source_loc(&term.location),
+                    },
+                    dreammaker::ast::Term::__IMPLIED_TYPE__ => Self::ImpliedTypeMacro {
+                        source_loc: file_data.fill_source_loc(&term.location),
+                    },
                     dreammaker::ast::Term::Expr(expression) => {
                         Self::parse(py, expression, file_data)?
                     }
@@ -253,8 +259,19 @@ impl Expression {
                         args: Self::parse_exprs(py, args, file_data)?,
                         source_loc: file_data.fill_source_loc(&term.location),
                     },
-                    dreammaker::ast::Term::GlobalIdent(_) => todo!(),
-                    dreammaker::ast::Term::GlobalCall(_, _) => todo!(),
+                    dreammaker::ast::Term::GlobalIdent(ident) => Self::GlobalIdent {
+                        name: ident.to_string(),
+                        source_loc: file_data.fill_source_loc(&term.location),
+                    },
+                    dreammaker::ast::Term::GlobalCall(ident, args) => Self::GlobalCall {
+                        name: Self::ident(
+                            ident.to_string(),
+                            file_data.fill_source_loc(&term.location),
+                            py,
+                        )?,
+                        args: Self::parse_exprs(py, args, file_data)?,
+                        source_loc: file_data.fill_source_loc(&term.location),
+                    },
                 };
 
                 for f in follow.iter() {
