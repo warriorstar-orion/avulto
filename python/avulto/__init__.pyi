@@ -329,16 +329,26 @@ class ProcDef:
         r"""
         The source location of the proc declaration.
         """
+    @property
+    def path(self) -> builtins.str:
+        r"""
+        The DM path of this proc (e.g. ``/proc/foo`` or ``/obj/bar/proc/baz``).
+        """
     def __str__(self) -> builtins.str: ...
     def __repr__(self) -> builtins.str: ...
     def walk(self, walker: typing.Any) -> None:
         r"""
         Walk this proc's AST with *walker*.
         
-        For each node class ``X`` in `ast.Node` and `ast.Expression`, *walker* may
-        define ``visit_X(node, source_loc)``; it is called with the node and its
+        For each node class ``X`` in `ast.Node`, *walker* may define
+        ``visit_X(node, source_loc)``; it is called with the node and its
         `SourceLoc`. Undefined methods are skipped. As with `ast.NodeVisitor`, the
         children of a node handled by a custom visitor are not visited.
+        """
+    def find(self, *node_types: builtins.type[ast.Node]) -> collections.abc.Iterator[ast.Node]:
+        r"""
+        Return a pre-order iterator over AST nodes in this proc matching any of
+        *node_types*. If no types are given, yields all nodes.
         """
 
 @typing.final

@@ -7,7 +7,7 @@ use pyo3::{
 use pyo3_stub_gen::derive::gen_stub_pyclass_enum;
 
 use crate::{
-    dme::prefab::Prefab,
+    dme::ast::Prefab,
     dmlist::{DmList, NewCall},
     path::TypePath,
 };
