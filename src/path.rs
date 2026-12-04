@@ -124,15 +124,15 @@ impl TypePath {
         Ok(TypePath { abs, rel })
     }
 
-    pub fn internal_child_of_string(&self, rhs: &String, strict: bool) -> bool {
-        if self.abs.eq(rhs) {
+    pub fn internal_child_of_string(&self, rhs: &str, strict: bool) -> bool {
+        let rhs_abs = to_absolute_path(rhs);
+        if self.abs == rhs_abs {
             return !strict;
         }
-        if rhs == "/" {
+        if rhs_abs == "/" {
             return true;
         }
         let parts: Vec<&str> = self.abs.split('/').collect();
-        let rhs_abs = to_absolute_path(rhs);
         let oparts: Vec<&str> = rhs_abs.split('/').collect();
         if parts.len() < oparts.len() {
             return false;
@@ -146,15 +146,15 @@ impl TypePath {
         true
     }
 
-    pub fn internal_parent_of_string(&self, rhs: &String, strict: bool) -> bool {
-        if self.abs.eq(rhs) {
+    pub fn internal_parent_of_string(&self, rhs: &str, strict: bool) -> bool {
+        let rhs_abs = to_absolute_path(rhs);
+        if self.abs == rhs_abs {
             return !strict;
         }
         if self.abs == "/" {
             return true;
         }
         let parts: Vec<&str> = self.abs.split('/').collect();
-        let rhs_abs = to_absolute_path(rhs);
         let oparts: Vec<&str> = rhs_abs.split('/').collect();
         if parts.len() > oparts.len() {
             return false;
