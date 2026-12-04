@@ -5,11 +5,15 @@ def test_isparent():
     assert p("/").parent_of(p("/datum"))
     assert p("/obj/foo").parent_of(p("/obj/foo/bar"))
     assert p("/obj").parent_of("/obj/foo")
+    assert not p("/obj").parent_of(p("/obj"), strict=True)
+    assert not p("/obj").parent_of("/obj", strict=True)
 
 
 def test_ischild():
     assert p("/area").child_of("/")
     assert p("/obj/foo").child_of("/obj")
+    assert not p("/obj").child_of(p("/obj"), strict=True)
+    assert not p("/obj").child_of("/obj", strict=True)
 
 
 def test_concat():
