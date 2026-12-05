@@ -49,15 +49,9 @@ impl Node {
             Node::Vars { .. } => return walk_children(node, dme, walker, py),
             Node::Constant { constant, .. } => return visit_constant(constant, walker),
             Node::InterpString {
-                first,
-                token_pairs,
-                source_loc,
+                first, token_pairs, ..
             } => {
-                if !try_visit(
-                    walker,
-                    pyo3::intern!(py, "visit_InterpString"),
-                    (self_, source_loc.clone()),
-                )? {
+                if !try_visit(walker, pyo3::intern!(py, "visit_InterpString"), (self_,))? {
                     visit_constant(first, walker)?;
                     for (expr, s) in token_pairs {
                         if let Some(tuple_expr) = expr {
@@ -72,14 +66,10 @@ impl Node {
                 name,
                 in_list,
                 block,
-                source_loc,
                 var_type,
+                ..
             } => {
-                if !try_visit(
-                    walker,
-                    pyo3::intern!(py, "visit_ForList"),
-                    (self_, source_loc.clone()),
-                )? {
+                if !try_visit(walker, pyo3::intern!(py, "visit_ForList"), (self_,))? {
                     let loop_decl = Node::Var {
                         name: name.clone_ref(py),
                         value: None,
@@ -102,13 +92,9 @@ impl Node {
                 value,
                 in_list,
                 block,
-                source_loc,
+                ..
             } => {
-                if !try_visit(
-                    walker,
-                    pyo3::intern!(py, "visit_ForKeyValue"),
-                    (self_, source_loc.clone()),
-                )? {
+                if !try_visit(walker, pyo3::intern!(py, "visit_ForKeyValue"), (self_,))? {
                     let keydecl = Node::Var {
                         name: key.clone_ref(py),
                         value: None,
@@ -191,7 +177,7 @@ impl Node {
             | Node::ForKeyValue { .. } => return Ok(()),
         };
 
-        if !try_visit(walker, method_name, (self_, node.get_source_loc().clone()))? {
+        if !try_visit(walker, method_name, (self_,))? {
             walk_children(node, dme, walker, py)?;
         }
 

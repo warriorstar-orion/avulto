@@ -1,20 +1,20 @@
 import pytest
 
-from avulto import DME, SourceLoc
+from avulto import DME
 from avulto.ast import Node
 
 
 def test_walker_base(parsed_dme: DME):
     class VarAndReturnWalker:
-        def visit_Return(self, node: Node.Return, source_loc: SourceLoc):
-            assert str(source_loc.file_path) == "testenv.dm"
-            assert source_loc.line == 36
-            assert source_loc.column == 2
+        def visit_Return(self, node: Node.Return):
+            assert str(node.source_loc.file_path) == "testenv.dm"
+            assert node.source_loc.line == 36
+            assert node.source_loc.column == 2
 
-        def visit_Call(self, node: Node.Call, source_loc: SourceLoc):
+        def visit_Call(self, node: Node.Call):
             pass
 
-        def visit_Identifier(self, node: Node.Identifier, source_loc: SourceLoc):
+        def visit_Identifier(self, node: Node.Identifier):
             pass
 
     varw = VarAndReturnWalker()
@@ -26,7 +26,7 @@ def test_visit_call(parsed_dme: DME):
         def __init__(self):
             self.calls: list[Node.Call] = list()
 
-        def visit_Call(self, node: Node.Call, source_loc: SourceLoc):
+        def visit_Call(self, node: Node.Call):
             self.calls.append(node)
 
     walker = CallWalker()

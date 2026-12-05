@@ -80,9 +80,9 @@ impl ProcDef {
     /// Walk this proc's AST with *walker*.
     ///
     /// For each node class ``X`` in `ast.Node`, *walker* may define
-    /// ``visit_X(node, source_loc)``; it is called with the node and its
-    /// `SourceLoc`. Undefined methods are skipped. As with `ast.NodeVisitor`, the
-    /// children of a node handled by a custom visitor are not visited.
+    /// ``visit_X(node)``. Undefined methods are skipped. As with
+    /// `ast.NodeVisitor`, the children of a node handled by a custom visitor
+    /// are not visited.
     pub fn walk(&self, walker: &Bound<PyAny>, py: Python<'_>) -> PyResult<()> {
         let dme = self.dme.borrow(py);
         Dme::walk_proc(
