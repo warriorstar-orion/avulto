@@ -8,7 +8,7 @@ use pyo3::{
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};
 
 use crate::{
-    dme::{expression::Expression, prefab::Prefab},
+    dme::ast::{Node, Prefab, node::Constant},
     path,
 };
 
@@ -20,7 +20,7 @@ use crate::{
 #[gen_stub_pyclass]
 #[pyclass(module = "avulto", name = "Dmlist")]
 pub struct DmList {
-    // Not PyExprs because we also want to use these for DMM constants
+    // Not Py<Node>s because we also want to use these for DMM constants
     // and constant value decls, without all the redirection of AST
     // nodes
     pub keys: Vec<Py<PyAny>>,
@@ -112,9 +112,9 @@ impl DmList {
 
         if let Ok(pystr) = item.cast::<PyString>() {
             for (key, val) in self.keys.iter().zip(self.vals.iter()) {
-                if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
-                    if let Expression::Constant {
-                        constant: crate::dme::expression::Constant::String(s),
+                if let Ok(key_expr) = key.cast_bound::<Node>(py) {
+                    if let Node::Constant {
+                        constant: Constant::String(s),
                         ..
                     } = key_expr.get()
                     {
@@ -131,9 +131,9 @@ impl DmList {
             }
         } else if let Ok(pypth) = item.extract::<path::TypePath>() {
             for (key, val) in self.keys.iter().zip(self.vals.iter()) {
-                if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
-                    if let Expression::Prefab { prefab, .. } = key_expr.get() {
-                        if pypth.eq(&prefab.borrow(py).path) {
+                if let Ok(key_expr) = key.cast_bound::<Node>(py) {
+                    if let Node::Prefab { path, .. } = key_expr.get() {
+                        if pypth.eq(path) {
                             return Ok(val.clone_ref(py));
                         }
                     }
@@ -156,9 +156,9 @@ impl DmList {
                     {
                         return Ok(val.clone_ref(py));
                     }
-                } else if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
-                    if let Expression::Prefab { prefab, .. } = key_expr.get() {
-                        if item_prefab.borrow().__eq__(&*prefab.try_borrow(py)?, py)? {
+                } else if let Ok(key_expr) = key.cast_bound::<Node>(py) {
+                    if let Node::Prefab { path, .. } = key_expr.get() {
+                        if item_prefab.borrow().path.abs == path.abs {
                             return Ok(val.clone_ref(py));
                         }
                     }
@@ -170,8 +170,8 @@ impl DmList {
                     if key_list.eq(item_dmlist)? {
                         return Ok(val.clone_ref(py));
                     }
-                } else if let Ok(key_expr) = key.cast_bound::<Expression>(py) {
-                    if let Expression::List { list, .. } = key_expr.get() {
+                } else if let Ok(key_expr) = key.cast_bound::<Node>(py) {
+                    if let Node::List { list, .. } = key_expr.get() {
                         if item_dmlist.eq(list.clone_ref(py))? {
                             return Ok(val.clone_ref(py));
                         }

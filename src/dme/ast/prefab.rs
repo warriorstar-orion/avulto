@@ -1,17 +1,12 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use pyo3::{
-    Bound, Py, PyAny, PyResult, Python, pyclass, pymethods,
-    types::{PyAnyMethods, PyDict, PyDictMethods, PyList},
+    Py, PyAny, PyResult, Python, pyclass, pymethods,
+    types::{PyAnyMethods, PyDict, PyDictMethods},
 };
 use pyo3_stub_gen::derive::gen_stub_pyclass;
 
-use crate::{
-    dme::{FileData, node_walk::try_visit},
-    path::TypePath,
-};
-
-use super::expression::Expression;
+use crate::path::TypePath;
 
 #[gen_stub_pyclass]
 #[pyclass(module = "avulto.ast")]
@@ -23,28 +18,6 @@ pub struct Prefab {
 }
 
 impl Prefab {
-    pub fn make(
-        py: Python<'_>,
-        prefab: &dreammaker::ast::Prefab,
-        file_data: &FileData,
-    ) -> PyResult<Self> {
-        let mut path: String = "".to_owned();
-        for (op, val) in prefab.path.iter() {
-            path.push_str(format!("{}{}", op, val).as_str());
-        }
-        let pypath = TypePath::make_trusted(path.as_str());
-        let mut out: Vec<Bound<PyDict>> = Vec::new();
-
-        for (k, v) in prefab.vars.iter() {
-            let var = PyDict::new(py);
-            var.set_item(k.as_str(), Expression::parse_py(py, v, file_data)?)?;
-            out.push(var);
-        }
-        Ok(Prefab {
-            path: pypath,
-            vars: PyList::new(py, out)?.into_any().unbind(),
-        })
-    }
     pub fn vars_to_string(&self, py: Python<'_>) -> String {
         if let Ok(vardict) = self.vars.cast_bound::<PyDict>(py) {
             if vardict.is_empty() {
@@ -59,15 +32,6 @@ impl Prefab {
         }
 
         "".to_string()
-    }
-
-    pub fn walk(self_: &Bound<Self>, walker: &Bound<PyAny>, py: Python<'_>) -> PyResult<()> {
-        try_visit(
-            walker,
-            pyo3::intern!(walker.py(), "visit_Prefab"),
-            (self_, py.None()),
-        )?;
-        Ok(())
     }
 }
 

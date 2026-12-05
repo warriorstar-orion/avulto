@@ -42,6 +42,10 @@
 	if(!example_call())
 		example_call(var_anr_return())
 
+/obj/test_object/proc/test_nested_input(mob/user)
+	var/n = text2num(input(user, "Enter a number") as num)
+	return sanitize(tgui_input_text(user, "Enter text"))
+
 
 /obj/test_object_2
 

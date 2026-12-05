@@ -2,23 +2,43 @@ use dreammaker::ast::AssignOp;
 use pyo3::{IntoPyObject, Py, PyResult, Python, exceptions::PyValueError};
 
 use crate::{
-    dme::{FileData, SourceLoc},
+    dme::{
+        FileData, SourceLoc,
+        ast::{Node, node::Constant},
+    },
     dmlist::DmList,
+    path::TypePath,
 };
 
-use super::{
-    expression::{Constant, Expression},
-    nodes::PyExpr,
-    operators::{AssignOperator, BinaryOperator, UnaryOperator},
-    prefab::Prefab,
-};
+use super::operators::{AssignOperator, BinaryOperator, UnaryOperator};
 
-impl Expression {
+fn parse_prefab(
+    py: Python<'_>,
+    prefab: &dreammaker::ast::Prefab,
+    source_loc: SourceLoc,
+    file_data: &FileData,
+) -> PyResult<Node> {
+    let mut path = String::new();
+    for (op, val) in &prefab.path {
+        path.push_str(&format!("{}{}", op, val));
+    }
+    let mut vars = Vec::with_capacity(prefab.vars.len());
+    for (k, v) in &prefab.vars {
+        vars.push((k.to_string(), Node::parse_py(py, v, file_data)?));
+    }
+    Ok(Node::Prefab {
+        path: TypePath::make_trusted(&path),
+        vars,
+        source_loc,
+    })
+}
+
+impl Node {
     pub fn parse_exprs(
         py: Python<'_>,
         arr: &[dreammaker::ast::Expression],
         file_data: &FileData,
-    ) -> PyResult<Vec<PyExpr>> {
+    ) -> PyResult<Vec<Py<Node>>> {
         arr.iter()
             .map(|expr| Self::parse_py(py, expr, file_data))
             .collect()
@@ -28,7 +48,7 @@ impl Expression {
         py: Python<'_>,
         expr: &dreammaker::ast::Expression,
         file_data: &FileData,
-    ) -> PyResult<PyExpr> {
+    ) -> PyResult<Py<Node>> {
         Ok(Self::parse(py, expr, file_data)?
             .into_pyobject(py)?
             .unbind())
@@ -82,12 +102,14 @@ impl Expression {
                     dreammaker::ast::Term::Expr(expression) => {
                         Self::parse(py, expression, file_data)?
                     }
-                    dreammaker::ast::Term::Prefab(prefab) => Self::Prefab {
-                        prefab: Py::new(py, Prefab::make(py, prefab, file_data)?)?,
-                        source_loc: file_data.fill_source_loc(&term.location),
-                    },
+                    dreammaker::ast::Term::Prefab(prefab) => parse_prefab(
+                        py,
+                        prefab,
+                        file_data.fill_source_loc(&term.location),
+                        file_data,
+                    )?,
                     dreammaker::ast::Term::InterpString(ident2, tokens) => {
-                        let mut token_vec: Vec<(Option<PyExpr>, Py<Constant>)> = vec![];
+                        let mut token_vec: Vec<(Option<Py<Node>>, Py<Constant>)> = vec![];
                         for (maybe_token_expr, token_str) in tokens.iter() {
                             let token_expr_node = maybe_token_expr
                                 .as_ref()
@@ -130,14 +152,20 @@ impl Expression {
                             .transpose()?,
                         source_loc: file_data.fill_source_loc(&term.location),
                     },
-                    dreammaker::ast::Term::NewPrefab { prefab, args } => Self::NewPrefab {
-                        prefab: Py::new(py, Prefab::make(py, prefab, file_data)?)?,
-                        args: args
-                            .as_deref()
-                            .map(|a| Self::parse_exprs(py, a, file_data))
-                            .transpose()?,
-                        source_loc: file_data.fill_source_loc(&term.location),
-                    },
+                    dreammaker::ast::Term::NewPrefab { prefab, args } => {
+                        let source_loc = file_data.fill_source_loc(&term.location);
+                        let prefab_node = parse_prefab(py, prefab, source_loc.clone(), file_data)?
+                            .into_pyobject(py)?
+                            .unbind();
+                        Self::NewPrefab {
+                            prefab: prefab_node,
+                            args: args
+                                .as_deref()
+                                .map(|a| Self::parse_exprs(py, a, file_data))
+                                .transpose()?,
+                            source_loc,
+                        }
+                    }
                     dreammaker::ast::Term::NewMiniExpr { expr, args: _ } => Self::NewMiniExpr {
                         name: Self::ident(expr.ident.to_string(), SourceLoc::builtin(), py)?,
                         fields: expr
@@ -160,8 +188,8 @@ impl Expression {
                         source_loc: file_data.fill_source_loc(&term.location),
                     },
                     dreammaker::ast::Term::List(l) => {
-                        let mut keys: Vec<PyExpr> = vec![];
-                        let mut vals: Vec<PyExpr> = vec![];
+                        let mut keys: Vec<Py<Node>> = vec![];
+                        let mut vals: Vec<Py<Node>> = vec![];
 
                         for args in l.iter() {
                             match args {

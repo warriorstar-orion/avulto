@@ -7,33 +7,29 @@ use dreammaker::{
     ast::{Spanned, Statement},
     objtree::NodeIndex,
 };
-use nodes::Node;
 use pyo3::{
     Bound, IntoPyObject, IntoPyObjectExt, Py, PyAny, PyRef, PyResult, Python,
     exceptions::{PyException, PyKeyError, PyOSError, PyRuntimeError, PyValueError},
     pyclass, pymethods,
-    types::{PyAnyMethods, PyList, PyString, PyStringMethods},
+    types::{PyAnyMethods, PyList, PyString, PyStringMethods, PyTuple},
 };
 use pyo3_stub_gen::{create_exception, derive::*};
 
 use crate::{
     dme::{
+        ast::{
+            Node,
+            find::{collect_matching, extract_node_types},
+        },
         proc_def::{ProcArg, ProcDef},
-        type_def::TypeDef,
+        type_def::{PythonIter, TypeDef},
         var_def::VarDef,
     },
     helpers,
     path::{self, TypePath},
 };
 
-pub mod expr_parse;
-pub mod expr_walk;
-pub mod expression;
-pub mod node_parse;
-pub mod node_walk;
-pub mod nodes;
-pub mod operators;
-pub mod prefab;
+pub mod ast;
 pub mod proc_def;
 pub mod type_def;
 pub mod var_def;
@@ -270,6 +266,45 @@ impl Dme {
         }
 
         Ok(())
+    }
+
+    pub fn find_in_proc(
+        &self,
+        node_index: NodeIndex,
+        proc_name: &str,
+        proc_index: usize,
+        node_types: &Bound<'_, PyTuple>,
+        py: Python<'_>,
+    ) -> PyResult<Py<PythonIter>> {
+        if !self.procs_parsed {
+            return Err(PyRuntimeError::new_err(
+                "parse_procs=True was not included in DME's constructor",
+            ));
+        }
+        let types = extract_node_types(node_types, py)?;
+        let objtree = &self.objtree;
+        let type_def = &objtree[node_index];
+        let mut out = Vec::new();
+        if let Some(proc) = type_def.procs.get(proc_name) {
+            if let Some(ref code) = proc.value[proc_index].code {
+                for stmt in code.iter() {
+                    let source_loc = self.file_data.fill_source_loc(&stmt.location);
+                    let node = Node::from_statement(py, &stmt.elem, source_loc, &self.file_data)?;
+                    collect_matching(node.bind(py), &types, &mut out, py)?;
+                }
+            } else {
+                return Err(EmptyProcError::new_err(format!(
+                    "no code statements found in proc {} on type {}",
+                    proc_name, type_def.path
+                )));
+            }
+        } else {
+            return Err(MissingProcError::new_err(format!(
+                "cannot find proc {} on type {}",
+                proc_name, type_def.path
+            )));
+        }
+        Py::new(py, PythonIter::new(out))
     }
 
     pub fn get_var_decl(

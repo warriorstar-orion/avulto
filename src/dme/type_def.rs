@@ -205,6 +205,12 @@ pub struct PythonIter {
     index: usize,
 }
 
+impl PythonIter {
+    pub(crate) fn new(list: Vec<Py<PyAny>>) -> Self {
+        PythonIter { list, index: 0 }
+    }
+}
+
 #[pymethods]
 impl PythonIter {
     fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {

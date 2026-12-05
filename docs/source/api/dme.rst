@@ -20,6 +20,8 @@
 
 .. autoapiclass:: avulto.ProcDef
 
+   .. autoapiproperty:: avulto.ProcDef.path
+   .. autoapimethod:: avulto.ProcDef.find
    .. autoapimethod:: avulto.ProcDef.walk
 
       There is currently no analogous ``generic_visit`` support.

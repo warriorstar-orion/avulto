@@ -54,7 +54,7 @@ fn avulto(_py: Python, m: &Bound<PyModule>) -> PyResult<()> {
 
     m.add_class::<helpers::Dir>()?;
 
-    m.add_wrapped(wrap_pymodule!(dme::nodes::ast))?;
+    m.add_wrapped(wrap_pymodule!(dme::ast::ast))?;
     let sys = PyModule::import(_py, "sys")?;
     let sys_modules: Bound<'_, PyDict> = sys.getattr("modules")?.cast_into()?;
     sys_modules.set_item("avulto.ast", m.getattr("ast")?)?;

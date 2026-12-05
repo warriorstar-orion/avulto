@@ -3,7 +3,7 @@ import os
 import pytest
 
 from avulto import DME, SourceLoc
-from avulto.ast import Expression, Node, SettingMode
+from avulto.ast import Node, SettingMode
 
 
 def get_fixture_path(name: str) -> str:
@@ -72,7 +72,7 @@ def test_if_else_if_else(dme: DME):
     node = parse_proc(dme, "if_else_if_else")[0]
     assert isinstance(node, Node.If)
     assert len(node.if_arms) == 2
-    assert isinstance(node.if_arms[0][0], Expression.BinaryOp)
+    assert isinstance(node.if_arms[0][0], Node.BinaryOp)
     assert len(node.if_arms[0][1]) == 1
     assert node.else_arm
     assert len(node.else_arm) == 1
@@ -88,14 +88,14 @@ def test_if_no_else(dme: DME):
 def test_while(dme: DME):
     node = parse_proc(dme, "while_loop")[0]
     assert isinstance(node, Node.While)
-    assert isinstance(node.condition, Expression.Identifier)
+    assert isinstance(node.condition, Node.Identifier)
     assert len(node.block) == 2
 
 
 def test_do_while(dme: DME):
     node = parse_proc(dme, "do_while_loop")[0]
     assert isinstance(node, Node.DoWhile)
-    assert isinstance(node.condition, Expression.Identifier)
+    assert isinstance(node.condition, Node.Identifier)
     assert len(node.block) == 1
 
 
@@ -103,7 +103,7 @@ def test_for_loop(dme: DME):
     node = parse_proc(dme, "for_loop")[0]
     assert isinstance(node, Node.ForLoop)
     assert isinstance(node.init, Node.Var)
-    assert isinstance(node.test, Expression.BinaryOp)
+    assert isinstance(node.test, Node.BinaryOp)
     assert node.inc is not None
     assert len(node.block) == 1
 
@@ -118,23 +118,23 @@ def test_for_list(dme: DME):
     node = parse_proc(dme, "for_list")[0]
     assert isinstance(node, Node.ForList)
     assert node.var_type == "/obj"
-    assert isinstance(node.in_list, Expression.Identifier)
+    assert isinstance(node.in_list, Node.Identifier)
     assert len(node.block) == 1
 
 
 def test_for_range(dme: DME):
     node = parse_proc(dme, "for_range")[0]
     assert isinstance(node, Node.ForRange)
-    assert isinstance(node.start, Expression.Constant)
-    assert isinstance(node.end, Expression.Constant)
-    assert isinstance(node.step, Expression.Constant)
+    assert isinstance(node.start, Node.Constant)
+    assert isinstance(node.end, Node.Constant)
+    assert isinstance(node.step, Node.Constant)
     assert len(node.block) == 1
 
 
 def test_for_key_value(dme: DME):
     node = parse_proc(dme, "for_key_value")[0]
     assert isinstance(node, Node.ForKeyValue)
-    assert isinstance(node.in_list, Expression.Identifier)
+    assert isinstance(node.in_list, Node.Identifier)
     assert node.var_type is None
     assert len(node.block) == 1
 
@@ -172,7 +172,7 @@ def test_vars(dme: DME):
     nodes = parse_proc(dme, "vars_stmt")
     assert len(nodes) == 2
     assert isinstance(nodes[0], Node.Var)
-    assert isinstance(nodes[0].value, Expression.Constant)
+    assert isinstance(nodes[0].value, Node.Constant)
     assert isinstance(nodes[1], Node.Var)
     assert nodes[1].value is None
 
@@ -181,16 +181,16 @@ def test_setting(dme: DME):
     node = parse_proc(dme, "setting")[0]
     assert isinstance(node, Node.Setting)
     assert node.mode == SettingMode.ASSIGN
-    assert isinstance(node.value, Expression.Constant)
+    assert isinstance(node.value, Node.Constant)
 
 
 def test_del(dme: DME):
     node = parse_proc(dme, "del_stmt")[0]
     assert isinstance(node, Node.Del)
-    assert isinstance(node.expr, Expression.Identifier)
+    assert isinstance(node.expr, Node.Identifier)
 
 
 def test_crash(dme: DME):
     node = parse_proc(dme, "crash_stmt")[0]
     assert isinstance(node, Node.Crash)
-    assert isinstance(node.expr, Expression.Constant)
+    assert isinstance(node.expr, Node.Constant)
