@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from avulto import DME, SourceLoc
+from avulto import DME
 from avulto.ast import Node, SettingMode
 
 
@@ -19,46 +19,46 @@ class NodeCollector:
     def __init__(self):
         self.nodes: list[Node] = list()
 
-    def visit_If(self, node: Node.If, source_loc: SourceLoc):
+    def visit_If(self, node: Node.If):
         self.nodes.append(node)
 
-    def visit_While(self, node: Node.While, source_loc: SourceLoc):
+    def visit_While(self, node: Node.While):
         self.nodes.append(node)
 
-    def visit_DoWhile(self, node: Node.DoWhile, source_loc: SourceLoc):
+    def visit_DoWhile(self, node: Node.DoWhile):
         self.nodes.append(node)
 
-    def visit_ForLoop(self, node: Node.ForLoop, source_loc: SourceLoc):
+    def visit_ForLoop(self, node: Node.ForLoop):
         self.nodes.append(node)
 
-    def visit_ForInfinite(self, node: Node.ForInfinite, source_loc: SourceLoc):
+    def visit_ForInfinite(self, node: Node.ForInfinite):
         self.nodes.append(node)
 
-    def visit_ForList(self, node: Node.ForList, source_loc: SourceLoc):
+    def visit_ForList(self, node: Node.ForList):
         self.nodes.append(node)
 
-    def visit_ForRange(self, node: Node.ForRange, source_loc: SourceLoc):
+    def visit_ForRange(self, node: Node.ForRange):
         self.nodes.append(node)
 
-    def visit_ForKeyValue(self, node: Node.ForKeyValue, source_loc: SourceLoc):
+    def visit_ForKeyValue(self, node: Node.ForKeyValue):
         self.nodes.append(node)
 
-    def visit_Switch(self, node: Node.Switch, source_loc: SourceLoc):
+    def visit_Switch(self, node: Node.Switch):
         self.nodes.append(node)
 
-    def visit_TryCatch(self, node: Node.TryCatch, source_loc: SourceLoc):
+    def visit_TryCatch(self, node: Node.TryCatch):
         self.nodes.append(node)
 
-    def visit_Var(self, node: Node.Var, source_loc: SourceLoc):
+    def visit_Var(self, node: Node.Var):
         self.nodes.append(node)
 
-    def visit_Setting(self, node: Node.Setting, source_loc: SourceLoc):
+    def visit_Setting(self, node: Node.Setting):
         self.nodes.append(node)
 
-    def visit_Del(self, node: Node.Del, source_loc: SourceLoc):
+    def visit_Del(self, node: Node.Del):
         self.nodes.append(node)
 
-    def visit_Crash(self, node: Node.Crash, source_loc: SourceLoc):
+    def visit_Crash(self, node: Node.Crash):
         self.nodes.append(node)
 
 
