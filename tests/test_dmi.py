@@ -1,8 +1,3 @@
-import os
-
-import pytest
-from PIL import Image
-
 from avulto import DMI, Dir, IconState
 
 
@@ -16,16 +11,16 @@ def test_dmi_info(dmi: DMI):
 
 
 def test_dmi_creation():
-    red = Image.new("RGBA", (32, 32), (255, 0, 0, 255))
-    green = Image.new("RGBA", (32, 32), (0, 255, 0, 255))
-    yellow = Image.new("RGBA", (32, 32), (255, 255, 0, 255))
-    blue = Image.new("RGBA", (32, 32), (0, 0, 255, 255))
+    red = bytes((255, 0, 0, 255)) * (32 * 32)
+    green = bytes((0, 255, 0, 255)) * (32 * 32)
+    yellow = bytes((255, 255, 0, 255)) * (32 * 32)
+    blue = bytes((0, 0, 255, 255)) * (32 * 32)
     state = IconState.from_data(
         {
-            Dir.SOUTH: [red.tobytes()],
-            Dir.NORTH: [green.tobytes()],
-            Dir.EAST: [blue.tobytes()],
-            Dir.WEST: [yellow.tobytes()],
+            Dir.SOUTH: [red],
+            Dir.NORTH: [green],
+            Dir.EAST: [blue],
+            Dir.WEST: [yellow],
         },
         name="foo",
     )

@@ -1,6 +1,10 @@
 [project]
 name = "avulto"
 requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+]
 authors = [
     { name = "Warriorstar Orion", email = "orion@snowfrost.garden" }
 ]
@@ -16,7 +20,7 @@ requires = ["maturin>=1.8,<2.0"]
 build-backend = "maturin"
 
 [tool.cibuildwheel]
-build = ["cp312-*", "cp313-*", "cp314-*"]
+build = ["cp312-*", "cp313-*", "cp314-*", "pp312-*"]
 archs = "AMD64"
 
 [tool.maturin]
@@ -24,10 +28,28 @@ features = ["pyo3/extension-module"]
 python-source = "python"
 sdist-include = ["LICENSE", "README.md"]
 
+[tool.maturin.generate-ci.github]
+pytest = true
+
+[tool.maturin.generate-ci.github.linux]
+runner = "ubuntu-24.04"
+targets = ["x86_64", "x86", "aarch64"]
+manylinux = "2_28"
+
+[tool.maturin.generate-ci.github.musllinux]
+runner = "ubuntu-24.04"
+targets = ["x86_64", "x86", "aarch64"]
+
+[tool.maturin.generate-ci.github.windows]
+targets = ["x64", "x86"]
+
+[tool.maturin.generate-ci.github.macos]
+runner = "macos-15"
+targets = ["aarch64"]
+
 [dependency-groups]
 dev = [
     "ipython>=8.37.0",
-    "pillow>=12.0.0",
     "pytest>=8.4.1",
 ]
 docs = [
