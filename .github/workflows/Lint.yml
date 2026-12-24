@@ -14,4 +14,4 @@ jobs:
           components: clippy, rustfmt
           rustflags: ""
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets
+      - run: cargo clippy --all-targets --features stub-gen

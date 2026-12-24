@@ -15,6 +15,9 @@ Its primary use cases are to easily
 
 ## Usage
 
+Avulto supports CPython 3.12+ and PyPy 3.12. PyPy 8.0 and 8.1 wheels target
+Windows x64 and Linux (glibc) on x86-64 and ARM64.
+
 Avulto is available as a [release][] on PyPI. See [DEVELOPMENT.md](DEVELOPMENT.md)
 for directions on using the library locally.
 

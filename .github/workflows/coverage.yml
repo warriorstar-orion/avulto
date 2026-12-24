@@ -24,7 +24,7 @@ jobs:
           cargo llvm-cov clean --workspace
           python -m venv .venv
           source .venv/bin/activate
-          pip install maturin pytest Pillow
+          pip install maturin pytest
           maturin develop
           pytest
           cargo llvm-cov report --summary-only --ignore-filename-regex 'src/bin/'
